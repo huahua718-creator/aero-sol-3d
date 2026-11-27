@@ -19,6 +19,9 @@
   <!-- QRCode.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
+  <!-- PeerJS (WebRTC P2P Cross-Device Sync) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
   <style>
     :root {
       --sky-primary: #0284c7;
@@ -566,14 +569,27 @@
     // =========================================================================
     // 1. GLOBAL CONFIGURATION & STATE
     // =========================================================================
+    // 未來申請 Firebase 後，直接將 Firebase Console 的 Web App 設定貼入下方即可啟用
+    // （需於 Firebase Console 啟用 Authentication > Anonymous 與 Cloud Firestore）
+    const MANUAL_FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'aero-sol-dualscreen';
     let firebaseConfig = null;
     try {
       if (typeof __firebase_config !== 'undefined' && __firebase_config) {
         firebaseConfig = JSON.parse(__firebase_config);
+      } else if (MANUAL_FIREBASE_CONFIG.apiKey && MANUAL_FIREBASE_CONFIG.projectId) {
+        firebaseConfig = MANUAL_FIREBASE_CONFIG;
       }
     } catch (e) {
-      console.warn('Firebase config parse error, falling back to local BroadcastChannel:', e);
+      console.warn('Firebase config parse error, falling back to PeerJS / BroadcastChannel:', e);
     }
 
     // URL Parameters: ?role=controller&room=XXXX
@@ -596,13 +612,17 @@
       latencyMs: 0,
       muted: false,
 
-      // Firebase & Local Sync handles
+      // Firebase, PeerJS (WebRTC) & Local Sync handles
       db: null,
       auth: null,
       user: null,
       unsubCtrl: null,
       unsubScreen: null,
       bc: null,
+      peer: null,
+      peerConn: null,
+      peerRetryTimer: null,
+      peerReady: false,
 
       // Control Inputs (Normalized -1 to +1)
       input: {
@@ -795,11 +815,221 @@
     };
 
     // =========================================================================
-    // 4. REAL-TIME SYNC ENGINE (FIREBASE FIRESTORE + BROADCASTCHANNEL FALLBACK)
+    // 4. REAL-TIME SYNC ENGINE (PEERJS WEBRTC + FIREBASE + BROADCASTCHANNEL)
     // =========================================================================
-    async function initSyncEngine() {
-      const noteEl = document.getElementById('sync-engine-note');
+    const PEER_ID_PREFIX = 'aerosol3d-room-';
+    const PEER_CONFIG = {
+      debug: 1,
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' }
+        ]
+      }
+    };
 
+    function updateSyncEngineNote(customText = null) {
+      const noteEl = document.getElementById('sync-engine-note');
+      if (!noteEl) return;
+      if (customText) {
+        noteEl.textContent = customText;
+        return;
+      }
+      const hasFirebase = !!(state.db && state.user);
+      if (hasFirebase && state.peerReady) {
+        noteEl.textContent = '☁️ Firebase + PeerJS (WebRTC) 雙通道跨裝置同步已就緒';
+      } else if (state.peerReady) {
+        noteEl.textContent = '🌐 PeerJS (WebRTC) 跨裝置即時同步已就緒（手機掃碼即可跨網連線）';
+      } else if (hasFirebase) {
+        noteEl.textContent = '☁️ Firebase 跨裝置雲端同步已就緒（支援手機與電腦跨網配對）';
+      } else if (typeof window.Peer !== 'undefined') {
+        noteEl.textContent = '⏳ 正在連線 PeerJS 跨裝置伺服器（同時支援本機雙分頁與單機測試）';
+      } else {
+        noteEl.textContent = '⚡ 本機同步模式：支援同瀏覽器雙分頁配對或單機直接測試';
+      }
+    }
+
+    function cleanupPeer() {
+      if (state.peerRetryTimer) {
+        clearTimeout(state.peerRetryTimer);
+        state.peerRetryTimer = null;
+      }
+      if (state.peerConn) {
+        try { state.peerConn.close(); } catch (e) {}
+        state.peerConn = null;
+      }
+      if (state.peer) {
+        try { state.peer.destroy(); } catch (e) {}
+        state.peer = null;
+      }
+      state.peerReady = false;
+    }
+
+    window.addEventListener('beforeunload', cleanupPeer);
+
+    function initPeerSync(roomId) {
+      cleanupPeer();
+      if (typeof window.Peer === 'undefined') {
+        updateSyncEngineNote();
+        return;
+      }
+
+      const targetPeerId = `${PEER_ID_PREFIX}${roomId}`;
+      updateSyncEngineNote();
+
+      if (state.role === 'bigscreen') {
+        const peer = new window.Peer(targetPeerId, PEER_CONFIG);
+        state.peer = peer;
+
+        peer.on('open', () => {
+          if (state.peer !== peer) return;
+          state.peerReady = true;
+          updateSyncEngineNote();
+        });
+
+        peer.on('connection', (conn) => {
+          if (state.peer !== peer) return;
+          if (state.peerConn && state.peerConn !== conn) {
+            try { state.peerConn.close(); } catch (e) {}
+          }
+          state.peerConn = conn;
+
+          conn.on('open', () => {
+            if (state.peerConn !== conn) return;
+            try {
+              conn.send({
+                event: 'room-ready',
+                roomId,
+                hapticSeq: state.game.hapticSeq,
+                timestamp: Date.now()
+              });
+            } catch (e) {}
+          });
+
+          conn.on('data', (payload) => {
+            if (state.peerConn !== conn) return;
+            handleIncomingControllerPacket(payload);
+          });
+
+          conn.on('close', () => {
+            if (state.peerConn === conn) {
+              state.peerConn = null;
+              state.connected = false;
+              updateConnectionUI(false);
+              showToast('📱 手機控制器已中斷連線', 'warn');
+            }
+          });
+
+          conn.on('error', (err) => {
+            console.warn('PeerJS bigscreen conn error:', err);
+          });
+        });
+
+        peer.on('disconnected', () => {
+          if (state.peer === peer && !peer.destroyed) {
+            try { peer.reconnect(); } catch (e) {}
+          }
+        });
+
+        peer.on('error', (err) => {
+          if (state.peer !== peer) return;
+          console.warn('PeerJS bigscreen error:', err);
+          if (err.type === 'unavailable-id') {
+            const newRoom = generateRoomId();
+            showToast(`房間代碼 ${roomId} 使用中，已自動換號為 ${newRoom}`, 'info');
+            bindRoomSync(newRoom);
+            return;
+          }
+          state.peerReady = false;
+          updateSyncEngineNote('⚠️ PeerJS 連線暫時異常，仍可使用單機或同瀏覽器雙分頁測試');
+        });
+      } else {
+        const peer = new window.Peer(undefined, PEER_CONFIG);
+        state.peer = peer;
+        let retryCount = 0;
+
+        const connectToBigScreen = () => {
+          if (state.peer !== peer || peer.destroyed || state.role !== 'controller') return;
+          const ctrlText = document.getElementById('ctrl-conn-text');
+          if (ctrlText && !state.connected) {
+            ctrlText.textContent = retryCount > 0
+              ? `重試連線房間 ${roomId} (${retryCount})...`
+              : `正在連線房間 ${roomId}...`;
+          }
+
+          const conn = peer.connect(targetPeerId, { serialization: 'json' });
+          state.peerConn = conn;
+
+          conn.on('open', () => {
+            if (state.peerConn !== conn) return;
+            retryCount = 0;
+            if (state.peerRetryTimer) {
+              clearTimeout(state.peerRetryTimer);
+              state.peerRetryTimer = null;
+            }
+            state.peerReady = true;
+            state.connected = true;
+            updateConnectionUI(true);
+            showToast('🌐 已透過 PeerJS (WebRTC) 連線至大螢幕！', 'success');
+
+            sendControllerPacket({
+              event: 'join-room',
+              sessionId: roomId,
+              mode: state.activeMode,
+              timestamp: Date.now()
+            }, true);
+          });
+
+          conn.on('data', (payload) => {
+            if (state.peerConn !== conn) return;
+            handleIncomingScreenPacket(payload);
+          });
+
+          conn.on('close', () => {
+            if (state.peerConn === conn) {
+              state.peerConn = null;
+              state.connected = false;
+              updateConnectionUI(false);
+              if (state.role === 'controller' && state.peer === peer && !peer.destroyed) {
+                state.peerRetryTimer = setTimeout(connectToBigScreen, 2000);
+              }
+            }
+          });
+
+          conn.on('error', (err) => {
+            console.warn('PeerJS controller conn error:', err);
+          });
+        };
+
+        peer.on('open', () => {
+          if (state.peer !== peer) return;
+          connectToBigScreen();
+        });
+
+        peer.on('disconnected', () => {
+          if (state.peer === peer && !peer.destroyed) {
+            try { peer.reconnect(); } catch (e) {}
+          }
+        });
+
+        peer.on('error', (err) => {
+          if (state.peer !== peer) return;
+          console.warn('PeerJS controller error:', err);
+          if (err.type === 'peer-unavailable' && retryCount < 10) {
+            retryCount++;
+            const ctrlText = document.getElementById('ctrl-conn-text');
+            if (ctrlText) ctrlText.textContent = `等待大螢幕房間 ${roomId} (${retryCount})...`;
+            state.peerRetryTimer = setTimeout(connectToBigScreen, 2000);
+          } else {
+            const ctrlText = document.getElementById('ctrl-conn-text');
+            if (ctrlText && !state.connected) ctrlText.textContent = '請確認大螢幕已開啟並點「換房」重連';
+          }
+        });
+      }
+    }
+
+    async function initSyncEngine() {
       if (firebaseConfig) {
         try {
           const app = initializeApp(firebaseConfig);
@@ -814,20 +1044,12 @@
             const cred = await signInAnonymously(state.auth);
             state.user = cred.user;
           }
-
-          if (noteEl) {
-            noteEl.textContent = '☁️ 跨裝置即時雲端同步已就緒（支援手機與電腦跨網配對）';
-          }
         } catch (err) {
           console.error('Firebase init/auth error:', err);
-          if (noteEl) {
-            noteEl.textContent = '⚡ 已切換至本機雙分頁同步模式（BroadcastChannel）';
-          }
         }
-      } else if (noteEl) {
-        noteEl.textContent = '⚡ 離線展示模式：支援同瀏覽器雙分頁配對或單機直接測試';
       }
 
+      updateSyncEngineNote();
       bindRoomSync(state.roomId);
     }
 
@@ -838,6 +1060,7 @@
       if (state.unsubCtrl) { state.unsubCtrl(); state.unsubCtrl = null; }
       if (state.unsubScreen) { state.unsubScreen(); state.unsubScreen = null; }
       if (state.bc) { state.bc.close(); state.bc = null; }
+      cleanupPeer();
 
       // Update UI Room Labels & New-Tab Controller Link
       document.getElementById('hud-room-id').textContent = roomId;
@@ -864,7 +1087,10 @@
         };
       }
 
-      // 2) Firebase Firestore Real-Time Sync (Rule 1: Strict public path)
+      // 2) PeerJS WebRTC P2P Cross-Device Sync (works out of the box across devices)
+      initPeerSync(roomId);
+
+      // 3) Firebase Firestore Real-Time Sync (activates automatically once MANUAL_FIREBASE_CONFIG is filled)
       if (state.db && state.user) {
         const ctrlDocRef = doc(state.db, 'artifacts', appId, 'public', 'data', 'flight_rooms', `${roomId}_ctrl`);
         const screenDocRef = doc(state.db, 'artifacts', appId, 'public', 'data', 'flight_rooms', `${roomId}_screen`);
@@ -932,12 +1158,17 @@
         jsonOut.textContent = JSON.stringify(payload, null, 2);
       }
 
-      // Send via BroadcastChannel
+      // Send via BroadcastChannel (same browser)
       if (state.bc) {
         state.bc.postMessage({ channel: 'ctrl', payload });
       }
 
-      // Send via Firestore (Guarded by user auth)
+      // Send via PeerJS WebRTC DataChannel (cross-device P2P)
+      if (state.peerConn && state.peerConn.open) {
+        try { state.peerConn.send(payload); } catch (e) {}
+      }
+
+      // Send via Firestore (when Firebase config is provided)
       if (state.db && state.user) {
         const ctrlDocRef = doc(state.db, 'artifacts', appId, 'public', 'data', 'flight_rooms', `${state.roomId}_ctrl`);
         setDoc(ctrlDocRef, payload).catch(() => {});
@@ -958,6 +1189,9 @@
 
       if (state.bc) {
         state.bc.postMessage({ channel: 'screen', payload });
+      }
+      if (state.peerConn && state.peerConn.open) {
+        try { state.peerConn.send(payload); } catch (e) {}
       }
       if (state.db && state.user) {
         const screenDocRef = doc(state.db, 'artifacts', appId, 'public', 'data', 'flight_rooms', `${state.roomId}_screen`);
