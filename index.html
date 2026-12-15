@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AERO SOL 3D｜晴空跨屏體感飛行系統 v1.0</title>
+  <title>AERO SOL 3D｜晴空跨屏體感飛行系統 v2.0</title>
 
   <!-- Fonts: Orbitron (Aero Display) + Inter + Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -164,7 +164,7 @@
         <div class="absolute -left-1.5 top-1/2 -translate-y-1/2 h-0.5 w-2.5 bg-sky-700"></div>
         <div class="absolute -right-1.5 top-1/2 -translate-y-1/2 h-0.5 w-2.5 bg-sky-700"></div>
       </div>
-      <div id="magnetic-badge" class="hidden absolute -bottom-6 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-amber-400/95 text-slate-950 font-black text-[10px] font-display tracking-widest whitespace-nowrap shadow-sm">
+      <div id="magnetic-badge" class="hidden absolute -top-6 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-amber-400/95 text-slate-950 font-black text-[10px] font-display tracking-widest whitespace-nowrap shadow-sm">
         MAGNETIC LOCK
       </div>
     </div>
@@ -232,57 +232,31 @@
     </div>
 
     <!-- PAIRING QR CODE MODAL (BIG SCREEN) -->
-    <div id="pairing-modal" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-sky-950/35 backdrop-blur-sm transition-opacity duration-200">
-      <div class="glass-panel rounded-3xl max-w-lg w-full p-5 sm:p-7 relative">
-        <button id="btn-close-qr" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-sky-100 hover:bg-sky-200 text-slate-700 font-bold flex items-center justify-center text-base">✕</button>
-
-        <div class="flex items-center gap-2 mb-1">
-          <span class="px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 text-[10px] font-bold font-display tracking-widest border border-sky-400/40">SPEC v1.0</span>
-          <span class="text-xs text-slate-500 font-medium">Bright Sunlit Dual-Screen Flight</span>
+    <div id="pairing-modal" style="overflow:auto;align-items:safe center" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-sky-950/35 backdrop-blur-sm transition-opacity duration-200">
+      <section class="glass-panel rounded-3xl max-w-xl w-full p-5 sm:p-8 relative text-center">
+        <button id="btn-close-qr" aria-label="關閉配對視窗" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-sky-100 text-sky-800 font-bold">✕</button>
+        <h1 class="text-3xl sm:text-4xl font-black font-display text-sky-950 tracking-tight">AERO SOL 3D</h1>
+        <p class="text-sky-800 text-sm mt-1 mb-5 font-bold">晴空體感飛行</p>
+        <nav class="grid grid-cols-2 bg-sky-100 rounded-2xl p-1 text-sm font-bold">
+          <span class="rounded-xl bg-white py-3 shadow-sm text-sky-800" aria-current="page">單人飛行</span>
+          <a href="?duel=1" class="rounded-xl hover:bg-white/70 py-3 text-sky-900">雙人爭霸賽 · 90 秒</a>
+        </nav>
+        <h2 class="text-xl font-bold mt-5 text-slate-900">用手機相機掃碼，連接大螢幕</h2>
+        <p class="text-sm text-slate-600 mt-1">保留此畫面，在手機上選擇體感、手勢或觸控搖桿。</p>
+        <div id="qrcode-box" class="flex items-center justify-center mx-auto my-4 bg-white rounded-2xl border border-sky-200 shadow-md" style="width:248px;height:248px"></div>
+        <div class="flex items-center justify-center gap-3 text-sky-900 font-bold">
+          <span>房間代碼</span><strong id="modal-room-id" class="text-2xl font-mono tracking-widest">----</strong>
         </div>
-        <h1 class="text-2xl sm:text-3xl font-black font-display text-slate-900 sky-glow-text mb-1">AERO SOL 3D</h1>
-        <p class="text-xs sm:text-sm text-slate-600 mb-4">晴空跨屏體感飛行｜手機掃描 QR Code 立即連線，免安裝 App 即可進行體感傾斜或 AI 隔空手勢操控。</p>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center mb-4">
-          <!-- QR Code Box -->
-          <div class="flex flex-col items-center justify-center bg-white rounded-2xl p-3.5 border-2 border-sky-200 shadow-[0_8px_24px_rgba(2,132,199,0.16)] mx-auto">
-            <div id="qrcode-box" class="w-[164px] h-[164px] flex items-center justify-center"></div>
-          </div>
-
-          <!-- Session Details -->
-          <div class="space-y-2.5">
-            <div class="bg-sky-50/90 rounded-2xl p-3 border border-sky-200">
-              <div class="text-[11px] text-sky-700 font-bold mb-0.5">房間代碼 (Session ID)</div>
-              <div id="modal-room-id" class="text-3xl font-black font-display tracking-[0.2em] text-slate-900">----</div>
-            </div>
-
-            <div class="text-xs text-slate-700 space-y-1.5 bg-white/80 rounded-2xl p-3 border border-slate-200/80">
-              <div class="flex items-center gap-2"><span class="text-sky-600 font-bold">✦</span> 模式 A：陀螺儀體感 + 甩動加速</div>
-              <div class="flex items-center gap-2"><span class="text-orange-600 font-bold">✦</span> 模式 B：MediaPipe 隔空手勢</div>
-              <div class="flex items-center gap-2"><span class="text-amber-500 font-bold">✦</span> 模式 C：虛擬觸控搖桿測試</div>
-            </div>
-          </div>
+        <div id="sync-engine-note" role="status" class="mt-1 text-sm text-sky-800"></div>
+        <div class="grid grid-cols-2 gap-3 mt-5">
+          <button id="btn-share-game" class="btn-aero rounded-xl py-3 bg-sky-700 text-white font-bold">複製遊戲網址</button>
+          <button id="btn-start-solo" class="btn-aero rounded-xl py-3 bg-amber-300 text-sky-950 font-bold">用電腦玩</button>
         </div>
-
-        <!-- Quick New-Tab Controller Simulation Link -->
-        <div class="mb-3">
-          <a id="btn-open-ctrl-tab" href="?role=controller" target="_blank" rel="noopener" class="btn-aero w-full py-2.5 px-4 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-xs flex items-center justify-center gap-2 shadow-sm">
-            <span>📲</span> 開啟手機控制器（新分頁模擬） ↗
-          </a>
+        <div class="flex justify-center gap-5 text-sm mt-4 text-sky-800 underline underline-offset-4">
+          <button id="btn-copy-link">複製本房手機連結</button>
+          <a id="btn-open-ctrl-tab" target="_blank" rel="noopener">開啟控制器 ↗</a>
         </div>
-
-        <!-- Action Buttons -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button id="btn-copy-link" class="btn-aero py-3 px-4 rounded-2xl bg-sky-100 hover:bg-sky-200/80 border border-sky-300 text-sky-800 font-bold text-sm flex items-center justify-center gap-2">
-            <span>🔗</span> 複製控制器連結
-          </button>
-          <button id="btn-start-solo" class="btn-aero py-3 px-4 rounded-2xl bg-gradient-to-r from-sky-500 to-orange-500 hover:brightness-105 text-white font-bold text-sm shadow-[0_8px_20px_rgba(2,132,199,0.3)] flex items-center justify-center gap-2">
-            <span>☀️</span> 直接單機測試
-          </button>
-        </div>
-
-        <div id="sync-engine-note" class="mt-3 text-center text-[11px] text-slate-500 font-medium"></div>
-      </div>
+      </section>
     </div>
 
     <!-- LOCAL TEST PANEL (COLLAPSIBLE ON BIG SCREEN) -->
@@ -561,7 +535,41 @@
   <!-- ====================================================================== -->
   <!-- APPLICATION LOGIC (ES MODULE: FIREBASE + THREE.JS + MEDIAPIPE + AUDIO) -->
   <!-- ====================================================================== -->
+  <script src="./flight-audio.js"></script>
+  <script src="./coast.js"></script>
+  <script src="./duel.js"></script>
   <script type="module">
+    const duelMode = new URLSearchParams(location.search).get('duel') === '1';
+    let sendDuelInput;
+    function launchDuel() {
+      const embedded = !!window.MotionBridge?.isEmbedded();
+      const createGame = feedback => startSkyDuel({
+        scene, camera, renderer, gliderGroup, propellerRing, rings, targets, obstacles,
+        advanceCoast, flightAudio, feedback, embedded,
+        leave: () => embedded ? MotionBridge.exitToLobby() : location.assign(location.pathname)
+      });
+      if (!embedded) {
+        hostSkyDuel(state.roomId, PEER_CONFIG, createGame);
+        return;
+      }
+      const game = createGame((id, pattern) => MotionBridge.vibrate(id, pattern));
+      MotionBridge.init({
+        onGameStart({joinUrl}) { game.showPortalCode(joinUrl); },
+        onPlayers(list) {
+          for (const player of list) game.connect(player.slot, player.playerId, player.online);
+        },
+        onSensor({playerId, pointer}) {
+          if (pointer) game.input(playerId, {x:pointer.nx*2-1, y:1-pointer.ny*2});
+        },
+        onAction({playerId, action}) {
+          if (action === 'TRIGGER_DOWN') game.input(playerId, {fire:true});
+          if (action === 'TRIGGER_UP') game.input(playerId, {fire:false});
+          if (action === 'SHAKE') game.input(playerId, {roll:true});
+          if (action === 'BTN_B') game.input(playerId, {boost:true});
+        }
+      });
+    }
+
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -687,21 +695,13 @@
       }, 2800);
     }
 
-    function copyTextToClipboard(text) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
+    async function copyTextToClipboard(text, message) {
       try {
-        document.execCommand('copy');
-        showToast('已複製控制器連結！請於手機瀏覽器開啟', 'success');
-      } catch (err) {
-        showToast('複製失敗，請手動分享網址', 'error');
+        await navigator.clipboard.writeText(text);
+        showToast(message, 'success');
+      } catch {
+        window.prompt('請複製以下網址', text);
       }
-      document.body.removeChild(ta);
     }
 
     // =========================================================================
@@ -709,19 +709,10 @@
     // =========================================================================
     const SFX = {
       ctx: null,
-      init() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
-        }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume().catch(() => {});
-        }
-      },
+      output: null,
       playLaser() {
         if (state.muted) return;
-        this.init();
-        if (!this.ctx) return;
+        if (this.ctx?.state !== 'running') return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -731,14 +722,13 @@
         gain.gain.setValueAtTime(0.08, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.output);
         osc.start(now);
         osc.stop(now + 0.1);
       },
       playRing(combo = 1) {
         if (state.muted) return;
-        this.init();
-        if (!this.ctx) return;
+        if (this.ctx?.state !== 'running') return;
         const now = this.ctx.currentTime;
         const baseFreq = Math.min(523.25 + combo * 48, 1250);
         [baseFreq, baseFreq * 1.25, baseFreq * 1.5].forEach((freq, idx) => {
@@ -749,15 +739,14 @@
           gain.gain.setValueAtTime(0.11, now + idx * 0.045);
           gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.25);
           osc.connect(gain);
-          gain.connect(this.ctx.destination);
+          gain.connect(this.output);
           osc.start(now + idx * 0.045);
           osc.stop(now + idx * 0.045 + 0.26);
         });
       },
       playTargetHit() {
         if (state.muted) return;
-        this.init();
-        if (!this.ctx) return;
+        if (this.ctx?.state !== 'running') return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -767,14 +756,13 @@
         gain.gain.setValueAtTime(0.12, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.output);
         osc.start(now);
         osc.stop(now + 0.16);
       },
       playBoost() {
         if (state.muted) return;
-        this.init();
-        if (!this.ctx) return;
+        if (this.ctx?.state !== 'running') return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -784,14 +772,13 @@
         gain.gain.setValueAtTime(0.12, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.output);
         osc.start(now);
         osc.stop(now + 0.38);
       },
       playCrash() {
         if (state.muted) return;
-        this.init();
-        if (!this.ctx) return;
+        if (this.ctx?.state !== 'running') return;
         const now = this.ctx.currentTime;
         const bufferSize = this.ctx.sampleRate * 0.26;
         const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
@@ -809,7 +796,7 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
         noise.connect(filter);
         filter.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.output);
         noise.start(now);
       }
     };
@@ -836,17 +823,10 @@
         noteEl.textContent = customText;
         return;
       }
-      const hasFirebase = !!(state.db && state.user);
-      if (hasFirebase && state.peerReady) {
-        noteEl.textContent = '☁️ Firebase + PeerJS (WebRTC) 雙通道跨裝置同步已就緒';
-      } else if (state.peerReady) {
-        noteEl.textContent = '🌐 PeerJS (WebRTC) 跨裝置即時同步已就緒（手機掃碼即可跨網連線）';
-      } else if (hasFirebase) {
-        noteEl.textContent = '☁️ Firebase 跨裝置雲端同步已就緒（支援手機與電腦跨網配對）';
-      } else if (typeof window.Peer !== 'undefined') {
-        noteEl.textContent = '⏳ 正在連線 PeerJS 跨裝置伺服器（同時支援本機雙分頁與單機測試）';
+      if (state.peerReady || (state.db && state.user)) {
+        noteEl.textContent = state.connected ? '手機已連線' : '等待手機加入 · 連線後自動起飛';
       } else {
-        noteEl.textContent = '⚡ 本機同步模式：支援同瀏覽器雙分頁配對或單機直接測試';
+        noteEl.textContent = window.Peer ? '正在建立房間…' : '無法建立手機連線，請重新整理或用電腦玩';
       }
     }
 
@@ -942,7 +922,7 @@
             return;
           }
           state.peerReady = false;
-          updateSyncEngineNote('⚠️ PeerJS 連線暫時異常，仍可使用單機或同瀏覽器雙分頁測試');
+          updateSyncEngineNote('連線暫時異常，請重新整理或用電腦玩');
         });
       } else {
         const peer = new window.Peer(undefined, PEER_CONFIG);
@@ -1067,11 +1047,11 @@
       document.getElementById('modal-room-id').textContent = roomId;
       document.getElementById('ctrl-room-badge').textContent = roomId;
 
-      const baseUrl = window.location.href.split('?')[0];
+      const baseUrl = location.origin + location.pathname;
       const openTabLink = document.getElementById('btn-open-ctrl-tab');
       if (openTabLink) openTabLink.href = `${baseUrl}?role=controller&room=${roomId}`;
 
-      renderQRCode(roomId);
+      if (state.role === 'bigscreen') renderQRCode(roomId);
 
       // 1) Local BroadcastChannel (zero-latency same-browser tab sync)
       if (typeof BroadcastChannel !== 'undefined') {
@@ -1140,6 +1120,10 @@
     let lastHzCalcTime = performance.now();
 
     function sendControllerPacket(payload, force = false) {
+      if (duelMode) {
+        sendDuelInput?.(payload);
+        return;
+      }
       const now = performance.now();
       if (!force && now - lastSendTime < 28) return;
       lastSendTime = now;
@@ -1298,6 +1282,7 @@
     }
 
     function updateConnectionUI(isConnected) {
+      updateSyncEngineNote();
       const bsDot = document.getElementById('bs-conn-dot');
       const bsText = document.getElementById('bs-conn-text');
       const ctrlDot = document.getElementById('ctrl-conn-dot');
@@ -1330,13 +1315,12 @@
       const box = document.getElementById('qrcode-box');
       if (!box) return;
       box.innerHTML = '';
-      const baseUrl = window.location.href.split('?')[0];
-      const controllerUrl = `${baseUrl}?role=controller&room=${roomId}`;
+      const controllerUrl = document.getElementById('btn-open-ctrl-tab').href;
       try {
         new QRCode(box, {
           text: controllerUrl,
-          width: 160,
-          height: 160,
+          width: 204,
+          height: 204,
           colorDark: '#020617',
           colorLight: '#ffffff',
           correctLevel: QRCode.CorrectLevel.M
@@ -1359,9 +1343,8 @@
     // =========================================================================
     let scene, camera, renderer;
     let gliderGroup, propellerRing, leftContrail, rightContrail;
-    let oceanMesh, oceanGridPlanes = [];
-    let islands = [], windmillBlades = [];
-    let clouds = [], windLinesGroup;
+    let advanceCoast, flightAudio;
+    let flightTime = 0;
     let rings = [], targets = [], obstacles = [], lasers = [], particles = [];
     let clock;
     let threeInitialized = false;
@@ -1389,74 +1372,18 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       container.appendChild(renderer.domElement);
 
-      // Bright Sky Gradient Dome (#38bdf8 zenith -> #e0f2fe horizon)
-      const skyGeo = new THREE.SphereGeometry(360, 32, 20);
-      const skyMat = new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        depthWrite: false,
-        uniforms: {
-          topColor: { value: new THREE.Color(0x0284c7) },
-          midColor: { value: new THREE.Color(0x38bdf8) },
-          bottomColor: { value: new THREE.Color(0xe0f2fe) }
-        },
-        vertexShader: `
-          varying vec3 vWorldPosition;
-          void main() {
-            vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-            vWorldPosition = worldPosition.xyz;
-            gl_Position = projectionMatrix * viewMatrix * worldPosition;
-          }
-        `,
-        fragmentShader: `
-          uniform vec3 topColor;
-          uniform vec3 midColor;
-          uniform vec3 bottomColor;
-          varying vec3 vWorldPosition;
-          void main() {
-            float h = normalize(vWorldPosition).y;
-            vec3 col = mix(bottomColor, midColor, smoothstep(-0.05, 0.25, h));
-            col = mix(col, topColor, smoothstep(0.25, 0.85, h));
-            gl_FragColor = vec4(col, 1.0);
-          }
-        `
-      });
-      scene.add(new THREE.Mesh(skyGeo, skyMat));
-
-      // Warm Morning Sunlight Illumination
-      const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0xfffbeb, 1.15);
-      hemiLight.position.set(0, 60, 0);
-      scene.add(hemiLight);
-
-      const sunLight = new THREE.DirectionalLight(0xfff3c4, 1.45);
-      sunLight.position.set(24, 48, 22);
-      scene.add(sunLight);
-
-      const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.55);
-      fillLight.position.set(-20, 12, -15);
-      scene.add(fillLight);
-
-      // Radiant Golden Sun Disc & Soft Corona on Horizon
-      const sunGeo = new THREE.CircleGeometry(28, 48);
-      const sunMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb, fog: false });
-      const sunDisc = new THREE.Mesh(sunGeo, sunMat);
-      sunDisc.position.set(36, 46, -260);
-      scene.add(sunDisc);
-
-      const coronaGeo = new THREE.RingGeometry(28, 44, 48);
-      const coronaMat = new THREE.MeshBasicMaterial({
-        color: 0xfde68a,
-        side: THREE.DoubleSide,
-        fog: false,
-        transparent: true,
-        opacity: 0.45
-      });
-      const corona = new THREE.Mesh(coronaGeo, coronaMat);
-      corona.position.set(36, 46, -261);
-      scene.add(corona);
-
-      buildSunlitOceanAndIslands();
-      buildFluffyCloudsAndWindLines();
+      flightAudio = setupFlightAudio(state, SFX, duelMode);
+      advanceCoast = buildCoast(scene, camera);
       buildAerobaticGlider();
+
+      if (duelMode) {
+        for (let i=0; i<6; i++) spawnRing();
+        for (let i=0; i<4; i++) spawnTarget();
+        for (let i=0; i<5; i++) spawnObstacle();
+        threeInitialized = true;
+        window.addEventListener('resize', onWindowResize);
+        return;
+      }
 
       // Spawn initial waves
       for (let i = 0; i < 6; i++) spawnRing(-55 - i * 38);
@@ -1477,129 +1404,6 @@
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
-    }
-
-    function buildSunlitOceanAndIslands() {
-      // Sparkling Azure Ocean Surface
-      const seaGeo = new THREE.PlaneGeometry(520, 560, 1, 1);
-      seaGeo.rotateX(-Math.PI / 2);
-      const seaMat = new THREE.MeshStandardMaterial({
-        color: 0x0ea5e9,
-        emissive: 0x0284c7,
-        emissiveIntensity: 0.25,
-        roughness: 0.22,
-        metalness: 0.35
-      });
-      oceanMesh = new THREE.Mesh(seaGeo, seaMat);
-      oceanMesh.position.set(0, -8.5, -180);
-      scene.add(oceanMesh);
-
-      // Subtle Sunlit Wave Shimmer Grid
-      for (let i = 0; i < 2; i++) {
-        const grid = new THREE.GridHelper(280, 40, 0xbae6fd, 0x7dd3fc);
-        grid.position.set(0, -8.35, -i * 280);
-        grid.material.opacity = 0.28;
-        grid.material.transparent = true;
-        scene.add(grid);
-        oceanGridPlanes.push(grid);
-      }
-
-      // Sunlit Floating Islands with Windmills on Left & Right Horizon
-      const rockMat = new THREE.MeshStandardMaterial({ color: 0xd97706, flatShading: true, roughness: 0.85 });
-      const grassMat = new THREE.MeshStandardMaterial({ color: 0x10b981, flatShading: true, roughness: 0.65 });
-      const towerMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
-      const bladeMat = new THREE.MeshBasicMaterial({ color: 0xea580c, side: THREE.DoubleSide });
-
-      for (let i = 0; i < 14; i++) {
-        const side = i % 2 === 0 ? -1 : 1;
-        const island = new THREE.Group();
-
-        const baseRadius = 7 + Math.random() * 6;
-        const baseGeo = new THREE.ConeGeometry(baseRadius, 11, 6);
-        baseGeo.rotateX(Math.PI);
-        const rock = new THREE.Mesh(baseGeo, rockMat);
-        rock.position.y = -5.5;
-        island.add(rock);
-
-        const topGeo = new THREE.CylinderGeometry(baseRadius * 0.96, baseRadius, 1.4, 6);
-        const grass = new THREE.Mesh(topGeo, grassMat);
-        grass.position.y = 0.5;
-        island.add(grass);
-
-        // Windmill Silhouette on Every Second Island
-        if (i % 2 === 0) {
-          const towerGeo = new THREE.CylinderGeometry(0.45, 0.9, 6.5, 8);
-          const tower = new THREE.Mesh(towerGeo, towerMat);
-          tower.position.set(0, 4.2, 0);
-          island.add(tower);
-
-          const hub = new THREE.Group();
-          hub.position.set(0, 7.1, 0.65);
-          for (let b = 0; b < 4; b++) {
-            const bladeGeo = new THREE.BoxGeometry(0.32, 3.4, 0.08);
-            const blade = new THREE.Mesh(bladeGeo, bladeMat);
-            blade.position.y = 1.6;
-            const pivot = new THREE.Group();
-            pivot.rotation.z = (b * Math.PI) / 2;
-            pivot.add(blade);
-            hub.add(pivot);
-          }
-          island.add(hub);
-          windmillBlades.push(hub);
-        }
-
-        island.position.set(
-          side * (28 + Math.random() * 26),
-          -2 + Math.random() * 8,
-          -i * 32 - 15
-        );
-        scene.add(island);
-        islands.push(island);
-      }
-    }
-
-    function buildFluffyCloudsAndWindLines() {
-      // Fluffy Low-Poly White Clouds
-      const cloudMat = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        emissive: 0xf0f9ff,
-        emissiveIntensity: 0.28,
-        flatShading: true,
-        roughness: 0.9
-      });
-      const puffGeo = new THREE.DodecahedronGeometry(1, 1);
-
-      for (let i = 0; i < 26; i++) {
-        const cloud = new THREE.Group();
-        const puffCount = 3 + Math.floor(Math.random() * 3);
-        for (let p = 0; p < puffCount; p++) {
-          const puff = new THREE.Mesh(puffGeo, cloudMat);
-          const s = 1.8 + Math.random() * 2.4;
-          puff.scale.set(s * 1.35, s * 0.85, s);
-          puff.position.set((p - puffCount / 2) * 2.4, (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 1.4);
-          cloud.add(puff);
-        }
-        cloud.position.set(
-          (Math.random() - 0.5) * 95,
-          Math.random() * 24 - 3,
-          -Math.random() * 280
-        );
-        scene.add(cloud);
-        clouds.push(cloud);
-      }
-
-      // Crisp White Air-Stream Wind Lines
-      windLinesGroup = new THREE.Group();
-      const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
-      const lineGeo = new THREE.BoxGeometry(0.04, 0.04, 5.5);
-      for (let i = 0; i < 32; i++) {
-        const mesh = new THREE.Mesh(lineGeo, lineMat);
-        const angle = Math.random() * Math.PI * 2;
-        const dist = 8 + Math.random() * 16;
-        mesh.position.set(Math.cos(angle) * dist, Math.sin(angle) * dist + 1, -Math.random() * 120);
-        windLinesGroup.add(mesh);
-      }
-      scene.add(windLinesGroup);
     }
 
     function buildAerobaticGlider() {
@@ -1666,7 +1470,7 @@
 
       const extrudeSettings = { depth: 0.08, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02 };
       const rightWingGeo = new THREE.ExtrudeGeometry(wingShape, extrudeSettings);
-      rightWingGeo.rotateX(Math.PI / 2);
+      rightWingGeo.rotateX(-Math.PI / 2);
       const rightWing = new THREE.Mesh(rightWingGeo, pearlWhiteMat);
       rightWing.position.set(0.32, 0.02, -0.05);
       gliderGroup.add(rightWing);
@@ -1675,6 +1479,18 @@
       leftWing.scale.x = -1;
       leftWing.position.x = -0.32;
       gliderGroup.add(leftWing);
+
+      // Inlaid wing bands follow the sweep of the wing.
+      for (const side of [-1, 1]) {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(.26, .025, .75), coralOrangeMat);
+        band.position.set(side * 2.24, .112, .99);
+        band.rotation.y = side * -.18;
+        gliderGroup.add(band);
+        const pinstripe = new THREE.Mesh(new THREE.BoxGeometry(.09, .026, .82), skyBlueMat);
+        pinstripe.position.set(side * 1.96, .112, .93);
+        pinstripe.rotation.y = band.rotation.y;
+        gliderGroup.add(pinstripe);
+      }
 
       // Coral-Orange Wingtip Pods
       const tipGeo = new THREE.BoxGeometry(0.14, 0.12, 0.85);
@@ -1713,16 +1529,18 @@
       // Wingtip White Condensation Trails (Contrails)
       const trailGeo = new THREE.ConeGeometry(0.09, 3.2, 8);
       trailGeo.rotateX(Math.PI / 2);
+      trailGeo.translate(0, 0, 1.6);
       const trailMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72 });
 
       leftContrail = new THREE.Mesh(trailGeo, trailMat);
-      leftContrail.position.set(-2.92, -0.02, 3.1);
+      leftContrail.position.set(-2.92, -0.02, 1.52);
       gliderGroup.add(leftContrail);
 
       rightContrail = new THREE.Mesh(trailGeo, trailMat);
-      rightContrail.position.set(2.92, -0.02, 3.1);
+      rightContrail.position.set(2.92, -0.02, 1.52);
       gliderGroup.add(rightContrail);
 
+      gliderGroup.rotation.x = 0.19;
       gliderGroup.position.set(0, 1.0, 0);
       scene.add(gliderGroup);
     }
@@ -1906,6 +1724,14 @@
 
       const dt = Math.min(clock.getDelta(), 0.05);
 
+      if (!document.getElementById('pairing-modal').classList.contains('hidden')) {
+        propellerRing.rotation.z += dt * 10;
+        flightAudio.pause();
+        advanceCoast(dt, dt * 5, false, flightTime, true);
+        renderer.render(scene, camera);
+        return;
+      }
+
       // 1. Combine Remote / Local Touch / Keyboard Inputs
       let targetInputX = state.input.x;
       let targetInputY = state.input.y;
@@ -1950,13 +1776,13 @@
       }
 
       gliderGroup.position.set(jetPos.x, jetPos.y, 0);
-      gliderGroup.rotation.set(jetRot.pitch, -targetInputX * 0.14, jetRot.roll + extraRoll);
+      gliderGroup.rotation.set(jetRot.pitch + 0.19, -targetInputX * 0.14, jetRot.roll + extraRoll);
 
       // Propeller Spin & Wingtip Contrails Animation
       if (propellerRing) propellerRing.rotation.z += dt * (isBoosting ? 36 : 20);
       const trailScale = (isBoosting ? 1.85 : 1.0) + Math.sin(performance.now() * 0.03) * 0.15;
-      leftContrail.scale.set(1, trailScale, 1);
-      rightContrail.scale.set(1, trailScale, 1);
+      leftContrail.scale.set(1, 1, trailScale);
+      rightContrail.scale.set(1, 1, trailScale);
       leftContrail.material.opacity = isBoosting ? 0.92 : 0.62;
       rightContrail.material.opacity = isBoosting ? 0.92 : 0.62;
 
@@ -1983,29 +1809,8 @@
       if (isFiring) fireLasers();
 
       // 3. Scroll Sunlit Environment
-      oceanGridPlanes.forEach((g) => {
-        g.position.z += speedDelta;
-        if (g.position.z >= 280) g.position.z -= 560;
-      });
-      islands.forEach((isl) => {
-        isl.position.z += speedDelta * 0.85;
-        if (isl.position.z > 30) isl.position.z -= 448;
-      });
-      windmillBlades.forEach((hub) => {
-        hub.rotation.z += dt * 1.8;
-      });
-      clouds.forEach((c) => {
-        c.position.z += speedDelta * 0.65;
-        if (c.position.z > 25) {
-          c.position.z = -280 - Math.random() * 40;
-          c.position.x = (Math.random() - 0.5) * 95;
-        }
-      });
-      windLinesGroup.children.forEach((line) => {
-        line.position.z += speedDelta * (isBoosting ? 2.4 : 1.15);
-        line.material.opacity = isBoosting ? 0.78 : 0.32;
-        if (line.position.z > 15) line.position.z = -120;
-      });
+      flightTime = (flightTime + dt) % 90;
+      flightAudio.play(advanceCoast(dt, speedDelta, isBoosting, flightTime, true));
 
       // 4. Update Sunlit Rings (With Magnetic Hitbox Attraction - Spec 5.3)
       let magneticLocked = false;
@@ -2189,6 +1994,10 @@
 
     function recenterMotion() {
       state.motion.zeroBeta = state.motion.lastBeta;
+      if (duelMode && state.motion.heading != null) {
+        state.motion.zeroHeading = state.motion.heading;
+        state.motion.lastGamma = 0;
+      }
       state.motion.zeroGamma = state.motion.lastGamma;
       showToast('🎯 已完成一鍵置中校正', 'info');
     }
@@ -2196,10 +2005,20 @@
     function handleDeviceOrientation(ev) {
       if (ev.beta === null || ev.gamma === null) return;
       state.motion.lastBeta = ev.beta;
-      state.motion.lastGamma = ev.gamma;
+      // Match the portal's calibrated heading and pitch in the two-phone race.
+      if (duelMode && Number.isFinite(ev.alpha)) {
+        state.motion.heading = ev.alpha;
+        if (state.motion.zeroHeading == null) {
+          state.motion.zeroHeading = ev.alpha;
+          state.motion.zeroBeta = ev.beta;
+        }
+        state.motion.lastGamma = -(((ev.alpha-state.motion.zeroHeading+540)%360)-180);
+      } else {
+        state.motion.lastGamma = ev.gamma;
+      }
 
       const relBeta = Number((ev.beta - state.motion.zeroBeta).toFixed(1));
-      const relGamma = Number((ev.gamma - state.motion.zeroGamma).toFixed(1));
+      const relGamma = Number((state.motion.lastGamma - state.motion.zeroGamma).toFixed(1));
 
       // Update UI Readouts
       const bEl = document.getElementById('ctrl-beta-val');
@@ -2354,6 +2173,7 @@
     }
 
     function stopCameraVision() {
+      if (duelMode && activeCamContext === 'ctrl') sendDuelInput?.({action:'release'});
       camRunning = false;
       if (camStream) {
         camStream.getTracks().forEach((t) => t.stop());
@@ -2467,6 +2287,7 @@
         ctx.fillStyle = '#475569';
         ctx.font = 'bold 12px sans-serif';
         ctx.textAlign = 'center';
+        if (duelMode && activeCamContext === 'ctrl') sendDuelInput?.({action:'release'});
         ctx.fillText('請將手掌置於鏡頭前方...', w / 2, h / 2);
       }
     }
@@ -2490,7 +2311,10 @@
         let dx = clientX - cx;
         let dy = clientY - cy;
         const dist = Math.hypot(dx, dy);
-        if (dist > maxR) {
+        if (duelMode) {
+          dx = clamp(dx, -maxR, maxR);
+          dy = clamp(dy, -maxR, maxR);
+        } else if (dist > maxR) {
           dx = (dx / dist) * maxR;
           dy = (dy / dist) * maxR;
         }
@@ -2568,6 +2392,8 @@
     // =========================================================================
     function setRole(role) {
       state.role = role;
+      if (role !== 'bigscreen') flightAudio?.pause();
+      flightAudio?.refreshButton();
       stopCameraVision();
 
       const bsView = document.getElementById('bigscreen-view');
@@ -2589,6 +2415,10 @@
 
     function setControllerMode(mode) {
       state.activeMode = mode;
+      if (duelMode) {
+        Object.assign(ctrlTouch, {x:0,y:0,fire:false,boost:false});
+        state.motion.fireHeld = false;
+      }
       if (mode !== 'B') stopCameraVision();
 
       // Update Bright Daylight Tab Styles
@@ -2638,14 +2468,15 @@
         document.getElementById('pairing-modal').classList.add('hidden');
       });
       document.getElementById('btn-start-solo').addEventListener('click', () => {
-        SFX.init();
         document.getElementById('pairing-modal').classList.add('hidden');
         document.getElementById('local-test-panel').classList.remove('hidden');
         showToast('🚀 已啟動單機測試模式！可使用搖桿、鍵盤或鏡頭', 'success');
       });
+      document.getElementById('btn-share-game').addEventListener('click', () => {
+        copyTextToClipboard(location.origin + location.pathname, '已複製遊戲網址，可公開分享');
+      });
       document.getElementById('btn-copy-link').addEventListener('click', () => {
-        const baseUrl = window.location.href.split('?')[0];
-        copyTextToClipboard(`${baseUrl}?role=controller&room=${state.roomId}`);
+        copyTextToClipboard(document.getElementById('btn-open-ctrl-tab').href, '已複製本房手機連結');
       });
       document.getElementById('btn-toggle-local-test').addEventListener('click', () => {
         document.getElementById('local-test-panel').classList.toggle('hidden');
@@ -2659,11 +2490,6 @@
       document.getElementById('btn-switch-to-bigscreen').addEventListener('click', () => {
         setRole('bigscreen');
       });
-      document.getElementById('btn-toggle-mute').addEventListener('click', (e) => {
-        state.muted = !state.muted;
-        e.currentTarget.textContent = state.muted ? '🔇' : '🔊';
-      });
-
       // Local Test Panel Tabs & Controls
       document.querySelectorAll('.local-mode-tab').forEach((btn) => {
         btn.addEventListener('click', () => setLocalTestMode(btn.dataset.localMode));
@@ -2675,7 +2501,6 @@
       bindHoldButton('local-btn-fire', (pressed) => { state.input.fire = pressed; });
       bindHoldButton('local-btn-boost', (pressed) => { state.input.boost = pressed; });
       document.getElementById('local-btn-shake').addEventListener('click', () => {
-        SFX.init();
         triggerTurboBarrelRoll();
       });
       document.getElementById('btn-local-start-cam').addEventListener('click', () => startCameraVision('local'));
@@ -2785,6 +2610,21 @@
         initThreeJS();
       }
 
+      if (duelMode) {
+        if (state.role === 'controller') {
+          sendDuelInput = joinSkyDuel(state.roomId, PEER_CONFIG);
+          const addAction = (mode, action, label) => {
+            const button = document.createElement('button');
+            button.className = 'shrink-0 rounded-xl bg-sky-700 text-white font-bold py-2';
+            button.textContent = label;
+            button.onclick = () => sendDuelInput({action});
+            document.getElementById('ctrl-panel-'+mode).prepend(button);
+          };
+          addAction('A','boost','加速轉向');
+          addAction('B','roll','翻滾');
+        } else launchDuel();
+        return;
+      }
       await initSyncEngine();
       animate();
     };
